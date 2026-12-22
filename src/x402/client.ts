@@ -61,7 +61,11 @@ export class X402PaymentHandler {
   }
 
   /**
-   * Verifies receipt authenticity on payee side
+   * Verifies receipt authenticity on payee side.
+   *
+   * Checks that the payee matches (case-insensitively), the receipt amount
+   * covers the required amount, the requirement has not expired, and a
+   * non-empty signature is present.
    */
   public verifyReceipt(receipt: X402Receipt, req: X402PaymentRequirement): boolean {
     if (receipt.payee.toLowerCase() !== req.payee.toLowerCase()) return false;
