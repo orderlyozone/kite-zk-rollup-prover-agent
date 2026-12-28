@@ -93,6 +93,14 @@ npx ts-node test/engine.test.ts
 
 All core state transitions and x402 payment handshakes are fully covered with deterministic assertions.
 
+### Edge Cases Covered
+
+In addition to the happy paths, the suite asserts deterministic rejection behavior for malformed inputs, so regressions surface immediately:
+
+* **Malformed payment headers** — an `X-Payment-Receipt` value that is empty, truncated, or not a valid hex-encoded signature must be rejected before any state anchor is written.
+* **Expired x402 receipts** — receipts whose validity window has elapsed must fail verification and re-issue a fresh `402 Payment Required` challenge rather than executing the operation.
+* **Digest stability** — identical operation payloads must always produce the same `payloadDigest`, independent of key insertion order.
+
 ---
 
 ## 📄 License
