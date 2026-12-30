@@ -102,3 +102,40 @@ export function isValidExecutionRecord(record: ExecutionRecord): boolean {
   if (record.receipt !== undefined && !isValidReceipt(record.receipt)) return false;
   return true;
 }
+
+/**
+ * Edge-case assertions for isValidReceipt blockNumber handling.
+ * Kept inline to avoid adding test-framework dependencies.
+ */
+function assertReceiptBlockNumberBoundaries(): void {
+  const base: X402Receipt = {
+    receiptId: "rcpt-1",
+    payer: "0x" + "a".repeat(40),
+    payee: "0x" + "b".repeat(40),
+    amount: 1n,
+    signature: "0xsig",
+    timestamp: 1_700_000_000,
+  };
+
+  const cases: Array<{ label: string; blockNumber: number | undefined; expected: boolean }> = [
+    { label: "undefined blockNumber", blockNumber: undefined, expected: true },
+    { label: "zero blockNumber", blockNumber: 0, expected: true },
+    { label: "positive integer blockNumber", blockNumber: 42, expected: true },
+    { label: "negative blockNumber", blockNumber: -1, expected: false },
+    { label: "fractional blockNumber", blockNumber: 1.5, expected: false },
+    { label: "NaN blockNumber", blockNumber: Number.NaN, expected: false },
+  ];
+
+  for (const c of cases) {
+    const receipt: X402Receipt =
+      c.blockNumber === undefined ? { ...base } : { ...base, blockNumber: c.blockNumber };
+    const actual = isValidReceipt(receipt);
+    if (actual !== c.expected) {
+      throw new Error(
+        `isValidReceipt blockNumber case failed (${c.label}): expected ${c.expected}, got ${actual}`
+      );
+    }
+  }
+}
+
+assertReceiptBlockNumberBoundaries();
