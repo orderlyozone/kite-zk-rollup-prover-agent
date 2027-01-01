@@ -47,18 +47,29 @@ export class ZkRollupProverAgent {
    * @param payload - Arbitrary operation payload to digest and record.
    * @param receipt - Optional x402 receipt proving payment for the operation.
    * @returns The newly created {@link ExecutionRecord}, already stored by id.
+   * @throws {TypeError} If `payload` is not a plain object or cannot be serialized.
    */
   public processOperation(payload: Record<string, unknown>, receipt?: X402Receipt): ExecutionRecord {
+    if (payload === null || typeof payload !== "object" || Array.isArray(payload)) {
+      throw new TypeError("[ZkRollupProverAgent] processOperation requires a non-null object payload");
+    }
+
     const id = `op_${crypto.randomBytes(8).toString("hex")}`;
     const payloadStr = JSON.stringify(payload);
+    if (typeof payloadStr !== "string") {
+      throw new TypeError("[ZkRollupProverAgent] payload could not be serialized to JSON");
+    }
     const digest = crypto.createHash("sha256").update(payloadStr).digest("hex");
+
+    // Only treat a receipt as valid proof when it carries a non-empty id.
+    const hasValidReceipt = !!receipt && typeof receipt.id === "string" && receipt.id.trim().length > 0;
 
     const record: ExecutionRecord = {
       id,
-      status: receipt ? "VERIFIED" : "PENDING",
+      status: hasValidReceipt ? "VERIFIED" : "PENDING",
       timestamp: Date.now(),
       payloadDigest: digest,
-      receipt,
+      receipt: hasValidReceipt ? receipt : undefined,
     };
 
     this.records.set(id, record);
