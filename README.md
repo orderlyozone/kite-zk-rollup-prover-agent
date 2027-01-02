@@ -83,6 +83,18 @@ console.log("Execution Digest:", result.payloadDigest);
 
 ---
 
+## 🛡️ Input Validation & Boundary Checks
+
+Every request is validated at the gateway boundary before any state anchor is written or any prover work is scheduled. Invalid input is rejected deterministically with a typed error rather than being silently coerced.
+
+* **Operation payloads** — `action` must be a non-empty string and `parameters` must be a plain object. Missing or malformed fields are rejected before digest computation.
+* **Payment headers** — `X-Payment-Receipt` must be a non-empty, well-formed hex-encoded signature; empty, truncated, or non-hex values are rejected with `400 Bad Request`.
+* **Receipt expiry** — receipts outside their validity window fail verification and trigger a fresh `402 Payment Required` challenge instead of executing the operation.
+* **Numeric bounds** — `settlementThreshold` must be a non-negative `bigint` and `timeoutMs` must be a positive finite number; out-of-range configuration values fail fast at `initialize()`.
+* **RPC endpoint** — `rpcEndpoint` must be a valid `http(s)` URL, preventing accidental calls to malformed or unsupported transports.
+
+---
+
 ## 🧪 Testing
 
 Run the included unit test suite:
